@@ -200,6 +200,96 @@ class InspectionRecord(models.Model):
         verbose_name_plural = verbose_name
         ordering = ['-inspect_time']  # 按时间倒序排列
 
+class CaretakerPerformanceAssessment(models.Model):
+    """月度看护员绩效考核草稿或定稿。"""
+
+    inspector = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='performance_assessments',
+        verbose_name='看护员',
+    )
+    period = models.DateField('考核月份')
+    category_scores = models.JSONField('分类得分', default=dict, blank=True)
+    veto_reason = models.TextField('一票否决原因', blank=True, default='')
+    review_note = models.TextField('考核说明', blank=True, default='')
+    is_final = models.BooleanField('是否定稿', default=False)
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_performance_assessments',
+        verbose_name='考核人',
+    )
+    finalized_at = models.DateTimeField('定稿时间', null=True, blank=True)
+    created_at = models.DateTimeField('创建时间', auto_now_add=True)
+    updated_at = models.DateTimeField('更新时间', auto_now=True)
+
+    class Meta:
+        verbose_name = '看护员月度绩效考核'
+        verbose_name_plural = verbose_name
+        ordering = ['-period', 'inspector__username']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['inspector', 'period'],
+                name='uniq_caretaker_performance_period',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.inspector} {self.period:%Y-%m}'
+
+
+class CaretakerPerformanceEvent(models.Model):
+    """绩效加扣分、奖励及纪律处分台账。"""
+
+    TYPE_REWARD = 'reward'
+    TYPE_VIOLATION = 'violation'
+    TYPE_CHOICES = [
+        (TYPE_REWARD, '奖励'),
+        (TYPE_VIOLATION, '违规/处分'),
+    ]
+
+    inspector = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='performance_events',
+        verbose_name='看护员',
+    )
+    period = models.DateField('归属月份')
+    event_type = models.CharField('事件类型', max_length=20, choices=TYPE_CHOICES)
+    title = models.CharField('事件名称', max_length=200)
+    rule_reference = models.CharField('制度条款', max_length=100, blank=True, default='')
+    description = models.TextField('事件说明', blank=True, default='')
+    score_delta = models.DecimalField('考核加减分', max_digits=5, decimal_places=1, default=0)
+    subsidy_deduction_percent = models.PositiveSmallIntegerField('补助扣发比例', default=0)
+    reward_amount = models.DecimalField('奖励金额', max_digits=10, decimal_places=2, default=0)
+    occurred_at = models.DateField('发生日期')
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_performance_events',
+        verbose_name='登记人',
+    )
+    created_at = models.DateTimeField('登记时间', auto_now_add=True)
+
+    class Meta:
+        verbose_name = '看护员绩效奖惩事件'
+        verbose_name_plural = verbose_name
+        ordering = ['-occurred_at', '-id']
+        indexes = [
+            models.Index(
+                fields=['period', 'inspector'],
+                name='core_careta_period_ba9bcb_idx',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_event_type_display()}：{self.title}'
+
 # 3. 项目管理表（原工程建设核查）
 class ProjectAudit(models.Model):
     WORKFLOW_STATUS_CHOICES = [

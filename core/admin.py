@@ -16,6 +16,8 @@ from .models import (
     SipuImportJob,
     ReportRecord,
     ReportSchedule,
+    CaretakerPerformanceAssessment,
+    CaretakerPerformanceEvent,
 )
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin, GroupAdmin as BaseGroupAdmin
@@ -58,6 +60,24 @@ class ReportScheduleAdmin(admin.ModelAdmin):
 
 
 
+
+@admin.register(CaretakerPerformanceAssessment)
+class CaretakerPerformanceAssessmentAdmin(admin.ModelAdmin):
+    list_display = ('period', 'inspector', 'is_final', 'reviewed_by', 'updated_at')
+    list_filter = ('period', 'is_final')
+    search_fields = ('inspector__username', 'inspector__first_name', 'review_note')
+    readonly_fields = ('created_at', 'updated_at')
+
+
+@admin.register(CaretakerPerformanceEvent)
+class CaretakerPerformanceEventAdmin(admin.ModelAdmin):
+    list_display = (
+        'period', 'inspector', 'event_type', 'title', 'score_delta',
+        'subsidy_deduction_percent', 'reward_amount', 'occurred_at',
+    )
+    list_filter = ('period', 'event_type')
+    search_fields = ('inspector__username', 'inspector__first_name', 'title', 'rule_reference')
+    readonly_fields = ('created_at',)
 
 # 度分秒转十进制函数
 def dms_to_decimal(dms_str):

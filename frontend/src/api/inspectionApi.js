@@ -29,3 +29,13 @@ export async function deleteInspection(inspectionId) {
   const response = await client.delete(`/api/v1/inspections/${inspectionId}/`)
   return response.data
 }
+
+export async function fetchCaretakerPerformance(params = {}) {
+  const response = await client.get('/api/v1/inspections/performance/', { params })
+  return response.data
+}
+
+export async function updateCaretakerPerformance(payload) {
+  const response = await client.post('/api/v1/inspections/performance/', payload)
+  return response.data
+}

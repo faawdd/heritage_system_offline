@@ -34,6 +34,7 @@ from core.models import HeritagePhoto, HeritageSite, HeritageTwoLineFile, Immova
 from core.permission_decorators import can_modify_basic_heritage_data, can_modify_core_data, is_management_admin
 from core.permissions.api_permissions import IsManagementAdmin
 from core.services import data_sync
+from core.services import performance_service
 from core.services import offline_tiles
 from core.services import sipu_display
 from core.services.heritage_registry import sync_registration, sync_site_to_registration
@@ -2020,6 +2021,29 @@ class InspectionStatsAPIView(APIView):
                 },
             }
         )
+
+
+class CaretakerPerformanceAPIView(APIView):
+    permission_classes = [IsManagementAdmin]
+    parser_classes = [JSONParser]
+
+    def get(self, request):
+        period = request.GET.get('period') or timezone.localdate().strftime('%Y-%m')
+        try:
+            can_modify = bool(request.user and can_modify_core_data(request.user))
+            data = performance_service.dashboard_payload(period, can_modify)
+        except performance_service.PerformanceError as exc:
+            return Response({'success': False, 'message': str(exc)}, status=400)
+        return Response({'success': True, 'data': data})
+
+    def post(self, request):
+        if not (request.user and can_modify_core_data(request.user)):
+            return Response({'success': False, 'message': '当前角色仅可查看，禁止修改绩效考核'}, status=403)
+        try:
+            message = performance_service.handle_action(request.data, request.user)
+        except performance_service.PerformanceError as exc:
+            return Response({'success': False, 'message': str(exc)}, status=400)
+        return Response({'success': True, 'message': message})
 
 
 class InspectionDetailAPIView(APIView):

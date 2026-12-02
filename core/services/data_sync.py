@@ -60,8 +60,12 @@ SYNC_DATASETS = OrderedDict([
     }),
     ('inspection', {
         'label': '巡查记录',
-        'description': '基层巡查登记与现场照片',
-        'models': ['core.InspectionRecord'],
+        'description': '巡查记录、现场照片与看护员绩效考核',
+        'models': [
+            'core.InspectionRecord',
+            'core.CaretakerPerformanceAssessment',
+            'core.CaretakerPerformanceEvent',
+        ],
     }),
     ('project', {
         'label': '项目管理',

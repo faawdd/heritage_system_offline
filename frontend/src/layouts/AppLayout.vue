@@ -258,6 +258,7 @@ const menuIcons = {
   '/heritage/immovable': OfficeBuilding,
   '/heritage/inspections': Clock,
   '/heritage/inspections/management': List,
+  '/heritage/inspections/performance': Histogram,
   '/heritage/kanerjing': Location,
   '/collect/immovable': Camera,
   '/collect/records': Files,
@@ -297,6 +298,7 @@ const staticMenuGroups = [
       { label: '文物统计', to: '/heritage/stats' },
       { label: '不可移动文物管理', to: '/heritage/immovable' },
       { label: '巡查记录', to: '/heritage/inspections' },
+      { label: '看护员绩效管理', to: '/heritage/inspections/performance' },
       { label: '坎儿井专项管理', to: '/heritage/kanerjing' }
     ]
   },
@@ -364,6 +366,7 @@ function ensureHeritageEntries(groups = []) {
   const requiredHeritageItems = [
     { label: '不可移动文物管理', to: '/heritage/immovable' },
     { label: '巡查记录', to: '/heritage/inspections' },
+    { label: '看护员绩效管理', to: '/heritage/inspections/performance' },
     { label: '坎儿井专项管理', to: '/heritage/kanerjing' }
   ]
   const requiredCollectItems = [

@@ -11,6 +11,7 @@ import HeritageDetailView from '../views/heritage/HeritageDetailView.vue'
 import HeritageSiteManageView from '../views/heritage/HeritageSiteManageView.vue'
 import InspectionRecordsView from '../views/heritage/InspectionRecordsView.vue'
 import InspectionCreateView from '../views/heritage/InspectionCreateView.vue'
+import CaretakerPerformanceView from '../views/heritage/CaretakerPerformanceView.vue'
 import ImmovableHeritageManageView from '../views/heritage/ImmovableHeritageManageView.vue'
 import KanerjingListView from '../views/heritage/KanerjingListView.vue'
 import ImmovableCollectView from '../views/collect/ImmovableCollectView.vue'
@@ -49,6 +50,7 @@ const routes = [
       { path: 'heritage/immovable', component: HeritageSiteManageView },
       { path: 'heritage/inspections', component: InspectionRecordsView },
       { path: 'heritage/inspections/new', component: InspectionCreateView },
+      { path: 'heritage/inspections/performance', component: CaretakerPerformanceView },
       { path: 'heritage/kanerjing', component: KanerjingListView },
       { path: 'collect/immovable', component: ImmovableCollectView },
       { path: 'collect/records', component: ImmovableHeritageManageView },
