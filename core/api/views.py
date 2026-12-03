@@ -462,7 +462,7 @@ class HeritageSiteManageListAPIView(APIView):
         page = max(int(request.GET.get('page', 1) or 1), 1)
         page_size = min(max(int(request.GET.get('page_size', 20) or 20), 1), 200)
 
-        queryset = HeritageSite.objects.select_related('two_line_file', 'registration').all().order_by('id')
+        queryset = HeritageSite.objects.select_related('two_line_file', 'registration').order_by('id')
 
         if keyword:
             queryset = queryset.filter(
@@ -480,6 +480,7 @@ class HeritageSiteManageListAPIView(APIView):
 
         total = queryset.count()
         offset = (page - 1) * page_size
+        page_items = list(queryset[offset: offset + page_size])
         rows = [
             {
                 'id': item.id,
@@ -502,7 +503,7 @@ class HeritageSiteManageListAPIView(APIView):
                 'control_zone': item.control_zone,
                 'two_line_file': self._two_line_file_payload(item),
             }
-            for item in queryset[offset: offset + page_size]
+            for item in page_items
         ]
 
         return Response(
@@ -1957,7 +1958,7 @@ class InspectionMetaAPIView(APIView):
         keyword = (request.GET.get('keyword') or '').strip()
         limit = min(max(int(request.GET.get('limit', 80) or 80), 1), 300)
 
-        site_queryset = HeritageSite.objects.all().order_by('name')
+        site_queryset = HeritageSite.objects.only('id', 'name', 'sip_code', 'address').order_by('name')
         if keyword:
             site_queryset = site_queryset.filter(
                 Q(name__icontains=keyword)
@@ -1975,7 +1976,7 @@ class InspectionMetaAPIView(APIView):
             for site in site_queryset[:limit]
         ]
 
-        inspector_queryset = User.objects.filter(is_active=True).order_by('username')
+        inspector_queryset = User.objects.filter(is_active=True).only('id', 'first_name', 'username').order_by('username')
         inspector_options = [
             {
                 'id': user.id,

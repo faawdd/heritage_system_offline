@@ -1,5 +1,5 @@
 import client from './client'
-import { MAP_REQUEST_TIMEOUT, requestMapData } from '../utils/networkRequest.js'
+import { HERITAGE_REQUEST_TIMEOUT, MAP_REQUEST_TIMEOUT, requestMapData } from '../utils/networkRequest.js'
 import { loadHeritageMapData } from '../utils/heritageMapLoader.js'
 
 export async function fetchHeritageMapPoints({ signal, geometry = 'none', onPoints, onGeometry } = {}) {
@@ -18,17 +18,29 @@ export async function fetchHeritageMapPoints({ signal, geometry = 'none', onPoin
 }
 
 export async function fetchHeritageStatsMeta() {
-  const response = await client.get('/api/v1/heritage/stats/meta/')
+  const response = await requestMapData(
+    () => client.get('/api/v1/heritage/stats/meta/', { timeout: HERITAGE_REQUEST_TIMEOUT })
+  )
   return response.data
 }
 
 export async function fetchHeritageClassificationStats(params = {}) {
-  const response = await client.get('/api/v1/heritage/classification-stats/', { params })
+  const response = await requestMapData(
+    () => client.get('/api/v1/heritage/classification-stats/', {
+      params,
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 
 export async function fetchHeritageClassificationDetail(params = {}) {
-  const response = await client.get('/api/v1/heritage/classification-stats/detail/', { params })
+  const response = await requestMapData(
+    () => client.get('/api/v1/heritage/classification-stats/detail/', {
+      params,
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 
@@ -41,12 +53,21 @@ export async function exportHeritageClassificationDetail(params = {}) {
 }
 
 export async function fetchHeritageDetail(siteId) {
-  const response = await client.get(`/api/v1/heritage/${siteId}/detail/`)
+  const response = await requestMapData(
+    () => client.get(`/api/v1/heritage/${siteId}/detail/`, {
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 
 export async function fetchHeritageSiteManageList(params = {}) {
-  const response = await client.get('/api/v1/heritage/sites/', { params })
+  const response = await requestMapData(
+    () => client.get('/api/v1/heritage/sites/', {
+      params,
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 

@@ -1,4 +1,5 @@
 import client from './client'
+import { HERITAGE_REQUEST_TIMEOUT, requestMapData } from '../utils/networkRequest.js'
 
 export async function fetchInspectionStats() {
   const response = await client.get('/api/v1/inspections/stats/')
@@ -11,7 +12,12 @@ export async function fetchInspections(params = {}) {
 }
 
 export async function fetchInspectionMeta(params = {}) {
-  const response = await client.get('/api/v1/inspections/meta/', { params })
+  const response = await requestMapData(
+    () => client.get('/api/v1/inspections/meta/', {
+      params,
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 
@@ -31,7 +37,12 @@ export async function deleteInspection(inspectionId) {
 }
 
 export async function fetchCaretakerPerformance(params = {}) {
-  const response = await client.get('/api/v1/inspections/performance/', { params })
+  const response = await requestMapData(
+    () => client.get('/api/v1/inspections/performance/', {
+      params,
+      timeout: HERITAGE_REQUEST_TIMEOUT
+    })
+  )
   return response.data
 }
 

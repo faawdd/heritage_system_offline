@@ -1,4 +1,5 @@
 export const MAP_REQUEST_TIMEOUT = 60000
+export const HERITAGE_REQUEST_TIMEOUT = 60000
 export const KML_ACTION_TIMEOUT = 10 * 60 * 1000
 
 export function isCanceledRequest(error) {
