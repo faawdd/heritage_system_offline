@@ -37,6 +37,11 @@ export async function fetchSystemProfile() {
   return response.data
 }
 
+export async function fetchLocalStorageStatus() {
+  const response = await client.get('/api/v1/system/storage-status/')
+  return response.data
+}
+
 export async function updateSystemProfile(payload) {
   const response = await client.patch('/api/v1/system/profile/', payload)
   return response.data

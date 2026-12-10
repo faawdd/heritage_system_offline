@@ -2,16 +2,20 @@
 set -eu
 
 APP_DATA_NAME='heritage-frontend'
+PRODUCT_DATA_NAME='文物综合管理平台（离线版）'
+APP_ID='org.shanshan.heritage.desktop'
 
 remove_user_data() {
   user_home=$1
   [ -n "$user_home" ] || return 0
-  rm -rf "$user_home/.config/$APP_DATA_NAME"
-  rm -rf "$user_home/.cache/$APP_DATA_NAME"
-  rm -rf "$user_home/.local/share/$APP_DATA_NAME"
+  for app_data_name in "$APP_DATA_NAME" "$PRODUCT_DATA_NAME" "$APP_ID"; do
+    rm -rf "$user_home/.config/$app_data_name"
+    rm -rf "$user_home/.cache/$app_data_name"
+    rm -rf "$user_home/.local/share/$app_data_name"
+    rm -rf "$user_home/Library/Application Support/$app_data_name"
+    rm -rf "$user_home/Library/Caches/$app_data_name"
+  done
   rm -rf "$user_home/.heritage-system"
-  rm -rf "$user_home/Library/Application Support/$APP_DATA_NAME"
-  rm -rf "$user_home/Library/Caches/$APP_DATA_NAME"
 }
 
 case "${1:-}" in

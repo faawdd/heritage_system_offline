@@ -5,6 +5,52 @@
       <p>在线版与离线版数据同步，以及从四普系统全量导入不可移动文物数据</p>
     </header>
 
+    <div class="card top-space">
+      <div class="storage-heading">
+        <div>
+          <h3>本机存储状态</h3>
+          <p class="hint">数据目录：{{ storage?.user_data_path || '正在读取…' }}</p>
+        </div>
+        <div class="storage-actions">
+          <el-button :loading="storageLoading" @click="loadStorageStatus">刷新状态</el-button>
+          <el-button
+            v-if="isDesktop"
+            type="danger"
+            :disabled="running"
+            @click="clearLocalData"
+          >
+            清空本机所有数据
+          </el-button>
+        </div>
+      </div>
+      <el-alert
+        v-if="isDesktop"
+        title="清空操作会删除本机数据库、四普档案及附件、地图、备份、日志、配置和应用缓存，随后重启并进入首次配置。操作不可恢复。"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="storage-alert"
+      />
+      <div v-if="storage" class="storage-grid">
+        <div class="storage-summary">
+          <span>已统计数据占用</span>
+          <strong>{{ formatBytes(storage.total_bytes) }}</strong>
+        </div>
+        <div class="storage-summary">
+          <span>所在磁盘可用空间</span>
+          <strong>{{ formatBytes(storage.disk_free_bytes) }}</strong>
+        </div>
+        <div v-for="item in storage.items" :key="item.name" class="storage-item">
+          <div class="storage-item-heading">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.exists ? formatBytes(item.size_bytes) : '尚未创建' }}</span>
+          </div>
+          <code>{{ item.path }}</code>
+        </div>
+      </div>
+      <el-alert v-if="storageError" type="error" :title="storageError" show-icon class="storage-alert" />
+    </div>
+
     <DataSyncPanel class="card top-space" />
 
     <div class="card top-space">
@@ -137,14 +183,22 @@
 </template>
 
 <script setup>
-import { computed, onUnmounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
-import { fetchSipuBoundaryImportStatus, startSipuBoundaryImport } from '../../../api/system/systemApi'
+import {
+  fetchLocalStorageStatus,
+  fetchSipuBoundaryImportStatus,
+  startSipuBoundaryImport
+} from '../../../api/system/systemApi'
 import DataSyncPanel from '../../../components/system/DataSyncPanel.vue'
 
 const starting = ref(false)
 const running = ref(false)
+const storage = ref(null)
+const isDesktop = computed(() => Boolean(storage.value?.desktop && window.desktopMeta?.runtime === 'electron'))
+const storageError = ref('')
+const storageLoading = ref(false)
 let pollTimer = null
 
 const categoryOptions = [
@@ -218,6 +272,59 @@ const statusLabel = computed(() => {
   const map = { running: '进行中', success: '已完成', failed: '失败' }
   return map[progress.status] || '-'
 })
+
+function formatBytes(value) {
+  const bytes = Number(value) || 0
+  if (bytes < 1024) return `${bytes} B`
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let amount = bytes / 1024
+  let unitIndex = 0
+  while (amount >= 1024 && unitIndex < units.length - 1) {
+    amount /= 1024
+    unitIndex += 1
+  }
+  return `${amount.toFixed(2)} ${units[unitIndex]}`
+}
+
+async function loadStorageStatus() {
+  storageLoading.value = true
+  storageError.value = ''
+  try {
+    const response = await fetchLocalStorageStatus()
+    if (!response.success) throw new Error(response.message || '读取本机存储状态失败')
+    storage.value = response.data
+  } catch (error) {
+    storageError.value = error?.message || '读取本机存储状态失败'
+  } finally {
+    storageLoading.value = false
+  }
+}
+
+async function clearLocalData() {
+  try {
+    await ElMessageBox.prompt(
+      '将永久删除此客户端的数据库、四普档案、附件、地图、备份、日志、配置及应用缓存，并重新启动到首次配置。请先导出或备份需要保留的数据。',
+      '确认清空全部本机数据',
+      {
+        confirmButtonText: '永久清除并重启',
+        cancelButtonText: '取消',
+        inputPlaceholder: '输入 DELETE 确认',
+        inputValidator: (value) => value === 'DELETE' || '请输入 DELETE 以确认操作',
+        type: 'warning'
+      }
+    )
+    if (!window.desktopStorage?.clearAllData) {
+      throw new Error('当前桌面客户端不支持本机数据清理，请升级到包含清理功能的版本')
+    }
+    await window.desktopStorage.clearAllData()
+    ElMessage.info('正在清理本机数据，应用即将重启')
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    ElMessage.error(error?.message || '无法清理本机数据')
+  }
+}
+
+onMounted(loadStorageStatus)
 
 function stopPolling() {
   if (pollTimer) {
@@ -312,3 +419,71 @@ onUnmounted(() => {
   stopPolling()
 })
 </script>
+
+<style scoped>
+.storage-heading,
+.storage-actions,
+.storage-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.storage-heading h3 {
+  margin: 0;
+}
+
+.storage-actions {
+  flex-wrap: wrap;
+}
+
+.storage-alert {
+  margin-top: 16px;
+}
+
+.storage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.storage-summary,
+.storage-item {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 6px;
+}
+
+.storage-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--el-text-color-secondary);
+}
+
+.storage-summary strong {
+  color: var(--el-text-color-primary);
+  font-size: 20px;
+}
+
+.storage-item-heading {
+  margin-bottom: 8px;
+}
+
+.storage-item code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 680px) {
+  .storage-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>

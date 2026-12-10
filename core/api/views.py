@@ -34,6 +34,7 @@ from core.models import HeritagePhoto, HeritageSite, HeritageTwoLineFile, Immova
 from core.permission_decorators import can_modify_basic_heritage_data, can_modify_core_data, is_management_admin
 from core.permissions.api_permissions import IsManagementAdmin
 from core.services import data_sync
+from core.services import local_storage
 from core.services import performance_service
 from core.services import offline_tiles
 from core.services import sipu_display
@@ -137,6 +138,13 @@ class SystemVersionAPIView(APIView):
     def get(self, request):
         payload = get_system_version_payload()
         return Response({'success': True, 'data': payload})
+
+
+class LocalStorageStatusAPIView(APIView):
+    permission_classes = [IsManagementAdmin]
+
+    def get(self, request):
+        return Response({'success': True, 'data': local_storage.get_storage_status()})
 
 
 class SystemAboutAPIView(APIView):

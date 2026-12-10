@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, net: electronNet, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, net: electronNet, session, shell } = require('electron')
 const { spawn } = require('child_process')
 const fs = require('fs')
 const http = require('http')
@@ -173,7 +173,10 @@ function startPackagedBackend(paths, port, desktopConfig) {
       HERITAGE_CONFIG_DIR: paths.configDir,
       HERITAGE_DATA_DIR: paths.dataDir,
       HERITAGE_LOG_DIR: paths.logDir,
+      HERITAGE_TILE_DIR: path.join(paths.dataDir, 'map-tiles'),
+      HERITAGE_USER_DATA_DIR: app.getPath('userData'),
       HERITAGE_UPLOAD_DIR: paths.uploadDir,
+      DEM_TILES_DIR: path.join(paths.dataDir, 'dem_tiles'),
       DJANGO_DEBUG: '0',
       DJANGO_FORCE_HTTPS: '0',
       SYSTEM_NAME: desktopConfig.systemName,
@@ -325,6 +328,55 @@ ipcMain.handle('desktop-updates:open-download', async (event) => {
     throw new Error('当前窗口无法打开下载页面')
   }
   await shell.openExternal(DOWNLOAD_URL)
+})
+
+ipcMain.handle('desktop-storage:clear-all-data', async (event) => {
+  if (!mainWindow || event.sender.id !== mainWindow.webContents.id) {
+    throw new Error('当前窗口无法清理本机数据')
+  }
+
+  const userDataPath = path.resolve(app.getPath('userData'))
+  const appDataPath = path.resolve(app.getPath('appData'))
+  if (path.dirname(userDataPath) !== appDataPath) {
+    throw new Error('本机数据目录校验失败，拒绝执行清理')
+  }
+
+  setImmediate(async () => {
+    try {
+      const desktopSession = session.fromPartition('persist:heritage-desktop')
+      await desktopSession.clearStorageData()
+      await desktopSession.clearCache()
+
+      const child = backendProcess
+      if (child && child.exitCode === null) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            child.kill('SIGKILL')
+            resolve()
+          }, 10000)
+          child.once('exit', () => {
+            clearTimeout(timer)
+            resolve()
+          })
+          child.kill()
+        })
+      }
+
+      await new Promise((resolve) => {
+        if (!backendLogStream) return resolve()
+        backendLogStream.end(resolve)
+      })
+      for (const directory of ['backups', 'config', 'data', 'logs', 'uploads']) {
+        fs.rmSync(path.join(userDataPath, directory), { recursive: true, force: true })
+      }
+      app.relaunch()
+      app.exit(0)
+    } catch (error) {
+      dialog.showErrorBox('清理本机数据失败', String(error.message || error))
+    }
+  })
+
+  return { success: true }
 })
 
 ipcMain.handle('desktop-setup:complete', async (_event, payload = {}) => {

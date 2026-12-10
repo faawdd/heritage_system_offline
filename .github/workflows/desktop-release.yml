@@ -304,6 +304,10 @@ jobs:
         working-directory: frontend
         run: ${{ matrix.build_cmd }}
 
+      - name: Validate packaged data cleanup support
+        working-directory: frontend
+        run: node scripts/verify-desktop-cleanup.mjs "${{ runner.os }}" --built
+
       - name: Validate packaged runtime layout (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -576,6 +580,10 @@ jobs:
       - name: Build Linux ARM64 DEB and RPM on x64 host
         working-directory: frontend
         run: npx electron-builder --publish never --linux deb rpm --arm64
+
+      - name: Validate Linux ARM64 uninstall cleanup hooks
+        working-directory: frontend
+        run: node scripts/verify-desktop-cleanup.mjs Linux --built
 
       - name: Upload Linux ARM64 DEB/RPM artifacts
         uses: actions/upload-artifact@v4

@@ -17,3 +17,7 @@ contextBridge.exposeInMainWorld('desktopUpdates', {
   check: (currentVersion) => ipcRenderer.invoke('desktop-updates:check', currentVersion),
   openDownload: () => ipcRenderer.invoke('desktop-updates:open-download')
 })
+
+contextBridge.exposeInMainWorld('desktopStorage', {
+  clearAllData: () => ipcRenderer.invoke('desktop-storage:clear-all-data')
+})
