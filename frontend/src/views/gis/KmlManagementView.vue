@@ -145,7 +145,7 @@
                 </div>
                 <el-button text :loading="loading" @click="loadRows">刷新</el-button>
               </div>
-              <div class="floating-row">
+              <div class="floating-row project-link-row">
                 <el-button
                   type="success"
                   plain
@@ -1281,6 +1281,24 @@ onMounted(() => {
   grid-template-columns: 88px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
+}
+
+.project-link-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.project-link-row :deep(.el-button) {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: calc(12rem / 14);
+}
+
+.project-link-row > span {
+  white-space: normal;
+  line-height: 1.5;
 }
 
 .floating-row > span {
